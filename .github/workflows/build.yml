@@ -35,8 +35,8 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
-          tags: ${{ env.REGISTRY }}/${{ env.REPO }}:src
+          provenance: false
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.REPO }}:src,push=true,oci-mediatypes=false
           build-args: |
             LLAMA_REF=master
           cache-from: type=gha
