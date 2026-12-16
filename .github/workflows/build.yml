@@ -10,17 +10,34 @@ env:
   REPO: qwen4exp/llama-cpp-qwen4exp
 
 jobs:
-  retag-official:
+  build-src:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo docker image prune -af || true
+          df -h /
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Login to Aliyun ACR
         run: |
           U=$(printf '%s' "${{ secrets.ACR_USERNAME }}" | tr -d '[:space:]')
           P=$(printf '%s' "${{ secrets.ACR_PASSWORD }}" | tr -d '[:space:]')
           printf '%s' "$P" | docker login --username="$U" --password-stdin "$REGISTRY"
 
-      - name: Pull retag push
-        run: |
-          docker pull ghcr.io/ggml-org/llama.cpp:server-cuda
-          docker tag ghcr.io/ggml-org/llama.cpp:server-cuda "$REGISTRY/$REPO:cu124"
-          docker push "$REGISTRY/$REPO:cu124"
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.REPO }}:src
+          build-args: |
+            LLAMA_REF=master
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
